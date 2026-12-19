@@ -88,7 +88,7 @@ if ($Mode -eq "backup") {
 
     Write-Host "Создание резервной копии..."
     $exportSucceeded = Use-TemporaryOwnership -KeyPath $registryPath -Action {
-        & reg.exe export $registryPath $backupFilePath /y
+        $null = & reg.exe export $registryPath $backupFilePath /y
         return ($LASTEXITCODE -eq 0)
     }
 
@@ -124,10 +124,11 @@ for ($i = 0; $i -lt $backupFiles.Count; $i++) {
 $selectedIndex = $null
 while ($null -eq $selectedIndex) {
     $selection = Read-Host "Введите номер резервной копии"
-    if ($selection -match '^\d+$') {
-        $candidate = [int]$selection - 1
+    $selectionNumber = 0L
+    if ([Int64]::TryParse($selection, [ref]$selectionNumber)) {
+        $candidate = $selectionNumber - 1
         if ($candidate -ge 0 -and $candidate -lt $backupFiles.Count) {
-            $selectedIndex = $candidate
+            $selectedIndex = [int]$candidate
         }
     }
 
@@ -149,7 +150,7 @@ if (-not (Get-NumericChoice "Восстановить эту резервную 
 
 Write-Host "Восстановление из резервной копии..."
 $restoreSucceeded = Use-TemporaryOwnership -KeyPath $registryPath -Action {
-    & reg.exe import $restoreFile
+    $null = & reg.exe import $restoreFile
     return ($LASTEXITCODE -eq 0)
 }
 

@@ -35,8 +35,18 @@ if exist "%ZIP_PATH%" (
 echo Распаковка архива...
 powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '%ZIP_PATH%' -DestinationPath '%DOWNLOADER_PATH%' -Force"
 if errorlevel 1 (
-    echo Ошибка: не удалось распаковать архив.
-    exit /b 1
+    echo Архив повреждён или неполный. Повторная загрузка...
+    del /Q "%ZIP_PATH%" >nul 2>&1
+    powershell.exe -NoProfile -Command "(New-Object System.Net.WebClient).DownloadFile('%PSEXEC_URL%', '%ZIP_PATH%')"
+    if errorlevel 1 (
+        echo Ошибка: не удалось повторно скачать PSTools.zip.
+        exit /b 1
+    )
+    powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '%ZIP_PATH%' -DestinationPath '%DOWNLOADER_PATH%' -Force"
+    if errorlevel 1 (
+        echo Ошибка: не удалось распаковать загруженный архив.
+        exit /b 1
+    )
 )
 
 if not exist "%DOWNLOADER_PATH_PSEXEC%" (
