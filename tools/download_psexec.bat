@@ -1,77 +1,66 @@
 @echo off
+setlocal
 
-:: 
+::
 :: Copyright (C) 2024 Marc Lecha Blesa
 ::
-:: Este programa es software libre; puedes redistribuirlo y/o modificarlo
-:: bajo los términos de la Licencia Pública General de GNU según se publicó
-:: por la Free Software Foundation; ya sea la versión 3 de la Licencia, o
-:: (a tu elección) cualquier versión posterior.
-::
-:: Este programa se distribuye con la esperanza de que sea útil,
-:: pero SIN NINGUNA GARANTÍA; sin siquiera la garantía implícita de
-:: COMERCIABILIDAD o ADECUACIÓN A UN PROPÓSITO PARTICULAR.
-:: Consulta la Licencia Pública General de GNU para más detalles.
-::
-:: Debes haber recibido una copia de la Licencia Pública General de GNU
-:: junto con este programa; si no, consulta <https://www.gnu.org/licenses/>.
+:: Это бесплатная программа: вы можете распространять и/или изменять её
+:: на условиях GNU General Public License, опубликованной Free Software Foundation.
 ::
 
 set "PSEXEC_URL=https://download.sysinternals.com/files/PSTools.zip"
 set "ZIP_NAME=PSTools.zip"
-set "PS_EXEC_FILE=PsExec64.exe"  
-set "TOOLS_PATH=%~dp0" 
-set "DOWNLOADER_PATH=%TOOLS_PATH%\downloader"
-set "DOWNLOADER_PATH_PSEXEC=%DOWNLOADER_PATH%\%PS_EXEC_FILE%" 
-set "PSEXEC_PATH=%TOOLS_PATH%\%PS_EXEC_FILE%"  
-set "ZIP_PATH=%DOWNLOADER_PATH%\%ZIP_NAME%"  
+set "PS_EXEC_FILE=PsExec64.exe"
+set "TOOLS_PATH=%~dp0"
+set "DOWNLOADER_PATH=%TOOLS_PATH%downloader"
+set "DOWNLOADER_PATH_PSEXEC=%DOWNLOADER_PATH%\%PS_EXEC_FILE%"
+set "PSEXEC_PATH=%TOOLS_PATH%%PS_EXEC_FILE%"
+set "ZIP_PATH=%DOWNLOADER_PATH%\%ZIP_NAME%"
 
-REM Crear el directorio "downloader" si no existe
 if not exist "%DOWNLOADER_PATH%" (
     mkdir "%DOWNLOADER_PATH%"
 )
 
-REM Comprobar si el archivo ZIP ya existe
 if exist "%ZIP_PATH%" (
-    echo El archivo PSTools.zip ya existe en %DOWNLOADER_PATH%. No se descargará de nuevo.
+    echo Архив PSTools.zip уже существует в %DOWNLOADER_PATH%. Повторная загрузка не требуется.
 ) else (
-    echo Descargando PsExec...
-    powershell -Command "(New-Object System.Net.WebClient).DownloadFile('%PSEXEC_URL%', '%ZIP_PATH%')"
-)
-
-echo Extrayendo...
-powershell -Command "Expand-Archive -Path '%ZIP_PATH%' -DestinationPath '%DOWNLOADER_PATH%' -Force"
-
-REM Mover PsExec64.exe a la carpeta de herramientas
-if not exist "%DOWNLOADER_PATH_PSEXEC%" (
-    echo Error: No se encontró PsExec64.exe después de la extracción.
-    pause 
-    exit /b
-)
-
-move /Y "%DOWNLOADER_PATH_PSEXEC%" "%PSEXEC_PATH%">nul 2>&1
-echo PsExec64.exe movido a %PSEXEC_PATH%
-
-REM Preguntar si se desea eliminar el archivo ZIP
-choice /m "¿Deseas borrar el archivo ZIP descargado (S/N)?" /c:sn /n
-if %errorlevel% == 1 (
-    del /Q "%DOWNLOADER_PATH%\"
-) else (
-    echo El archivo ZIP NO ha sido borrado.
-    REM Eliminar todos los archivos extraídos, pero mantener el ZIP
-    for /F "delims=" %%F in ('dir /B "%DOWNLOADER_PATH%"') do (
-        if /I not "%%F"=="%ZIP_NAME%" (
-            del /Q "%DOWNLOADER_PATH%\%%F"
-        )
+    echo Загрузка PsExec...
+    powershell.exe -NoProfile -Command "(New-Object System.Net.WebClient).DownloadFile('%PSEXEC_URL%', '%ZIP_PATH%')"
+    if errorlevel 1 (
+        echo Ошибка: не удалось скачать PSTools.zip.
+        exit /b 1
     )
 )
 
-echo PsExec descargado y movido a %PSEXEC_PATH%.
-echo Proceso completado.
+echo Распаковка архива...
+powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '%ZIP_PATH%' -DestinationPath '%DOWNLOADER_PATH%' -Force"
+if errorlevel 1 (
+    echo Ошибка: не удалось распаковать архив.
+    exit /b 1
+)
+
+if not exist "%DOWNLOADER_PATH_PSEXEC%" (
+    echo Ошибка: в распакованном архиве не найден PsExec64.exe.
+    exit /b 1
+)
+
+move /Y "%DOWNLOADER_PATH_PSEXEC%" "%PSEXEC_PATH%" >nul 2>&1
+if not exist "%PSEXEC_PATH%" (
+    echo Ошибка: не удалось установить PsExec64.exe.
+    exit /b 1
+)
+echo PsExec64.exe установлен в %PSEXEC_PATH%
+
+choice /c:12 /n /m "Удалить скачанный архив ZIP? 1 - Да, 2 - Нет"
+if errorlevel 2 (
+    echo Архив ZIP сохранён.
+) else (
+    del /Q "%ZIP_PATH%" >nul 2>&1
+)
+
+echo Загрузка PsExec завершена.
 
 if defined CALL_INDICATOR (
-    exit /b
+    exit /b 0
 )
 pause
-exit
-
