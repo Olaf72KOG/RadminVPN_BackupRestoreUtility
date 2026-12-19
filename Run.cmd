@@ -1,95 +1,99 @@
 @echo off
+setlocal
 
-:: 
+::
 :: Copyright (C) 2024 Marc Lecha Blesa
 ::
-:: Este programa es software libre; puedes redistribuirlo y/o modificarlo
-:: bajo los términos de la Licencia Pública General de GNU según se publicó
-:: por la Free Software Foundation; ya sea la versión 3 de la Licencia, o
-:: (a tu elección) cualquier versión posterior.
-::
-:: Este programa se distribuye con la esperanza de que sea útil,
-:: pero SIN NINGUNA GARANTÍA; sin siquiera la garantía implícita de
-:: COMERCIABILIDAD o ADECUACIÓN A UN PROPÓSITO PARTICULAR.
-:: Consulta la Licencia Pública General de GNU para más detalles.
-::
-:: Debes haber recibido una copia de la Licencia Pública General de GNU
-:: junto con este programa; si no, consulta <https://www.gnu.org/licenses/>.
+:: Это бесплатная программа: вы можете распространять и/или изменять её
+:: на условиях GNU General Public License, опубликованной Free Software Foundation.
 ::
 
-title RadminVPN Backup Utility
+title Утилита резервного копирования RadminVPN
 chcp 65001 >nul
 set "SCRIPT_DIR=%~dp0"
 set "PSEXEC_PATH=%SCRIPT_DIR%tools\PsExec64.exe"
 set "SCRIPT_PATH=%SCRIPT_DIR%tools\backup_radminvpn.ps1"
 set "SCRIPT_DOWNLOAD=%SCRIPT_DIR%tools\download_psexec.bat"
+set "ACTION="
 
-REM Verificar si PsExec existe
+:Menu
+cls
+echo ========================================
+echo  Резервное копирование RadminVPN
+echo ========================================
+echo.
+echo 1. Создать новую резервную копию
+echo 2. Восстановить существующую
+echo 0. Выйти
+echo.
+choice /c:120 /n /m "Выберите действие: "
+if errorlevel 3 goto Exit
+if errorlevel 2 set "ACTION=restore" && goto Prepare
+if errorlevel 1 set "ACTION=backup" && goto Prepare
+
+:Prepare
 if not exist "%PSEXEC_PATH%" (
-    call :DescargarPsExec
+    call :DownloadPsExec
+    if not exist "%PSEXEC_PATH%" goto Exit
 )
 
-REM Verificar si el usuario tiene permisos de administrador
-cacls "%systemroot%\system32\config\">nul 2>&1
-if not %errorlevel% == 0 (call :msgAdmin)
+net session >nul 2>&1
+if errorlevel 1 (
+    call :RequestAdmin
+    goto Exit
+)
 
-REM Si PsExec existe, ejecutar el script de PowerShell
-call :EjecutarPsExec
-
-REM Verificar si PsExec se ejecutó correctamente
-if %errorlevel% == 1 (
-    echo Error: No se pudo ejecutar PsExec
+call :RunPsExec
+if errorlevel 1 (
+    echo.
+    echo Ошибка: не удалось выполнить PsExec.
     pause
 )
-exit
+goto Menu
 
-:DescargarPsExec
-    echo Error: PsExec no encontrado en %PSEXEC_PATH%.
-    echo.
-    echo Puedes descargar PsExec desde: https://docs.microsoft.com/en-us/sysinternals/download/psexec
-    echo.
-    
-    choice /m "¿Deseas descargar PsExec ahora? (S/N)" /c:sn /n
-    
-    REM Verificar si el usuario quiere descargar PsExec
-    if not %errorlevel% == 1 (
-        echo PsExec no está disponible. El proceso se detendrá.
-        pause
-        exit
-    )
-
-    echo Descargando PsExec...
-    REM Llamar al script de descarga (ubicado en tools)
-    set "CALL_INDICATOR=1"
-    call %SCRIPT_DOWNLOAD%
-    set "CALL_INDICATOR="
-    
-    REM Verificar si PsExec se descargó correctamente
-    if not exist "%PSEXEC_PATH%" (
-        echo Error: No se pudo descargar PsExec. Abortando...
-        pause
-        exit
-    )
-exit /b
-
-:EjecutarPsExec
-    "%PSEXEC_PATH%" -i -s powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_PATH%"
-exit /b
-
-:msgAdmin
-    cls
-    echo Esta herramienta necesita permisos de administrado para poder funcionar correctamente. 
-    choice /m "¿Quieres ejecutarlo como administrador? (S/N)" /c:sn /n
-    if %errorlevel% == 1 (goto :admin)
-    echo.
-    echo El proceso se detendrá.
+:DownloadPsExec
+echo.
+echo Не найден файл PsExec64.exe: %PSEXEC_PATH%
+echo.
+choice /c:12 /n /m "Скачать PsExec сейчас? 1 - Да, 2 - Нет"
+if errorlevel 2 (
+    echo PsExec недоступен. Действие отменено.
     pause
-exit
+    exit /b 1
+)
 
+echo Загрузка PsExec...
+set "CALL_INDICATOR=1"
+call "%SCRIPT_DOWNLOAD%"
+set "CALL_INDICATOR="
 
-:admin
-    echo Set admin = CreateObject("Shell.Application") > "%temp%\admin.vbs"
-    echo admin.ShellExecute "cmd.exe", "/c ""%~s0""", "", "runas", 1 >> "%temp%\admin.vbs"
-    "%temp%\admin.vbs"
-    del "%temp%\admin.vbs"
-exit
+if not exist "%PSEXEC_PATH%" (
+    echo Ошибка: не удалось скачать или установить PsExec64.exe.
+    pause
+    exit /b 1
+)
+exit /b 0
+
+:RunPsExec
+"%PSEXEC_PATH%" -i -s powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_PATH%" -Mode %ACTION%
+exit /b
+
+:RequestAdmin
+cls
+echo Для работы с реестром требуются права администратора.
+choice /c:12 /n /m "Запустить программу от имени администратора? 1 - Да, 2 - Нет"
+if errorlevel 2 (
+    echo.
+    echo Действие отменено.
+    pause
+    exit /b 1
+)
+
+echo Set admin = CreateObject("Shell.Application") > "%temp%\admin.vbs"
+echo admin.ShellExecute "cmd.exe", "/c ""%~s0""", "", "runas", 1 >> "%temp%\admin.vbs"
+"%temp%\admin.vbs"
+del /Q "%temp%\admin.vbs"
+exit /b 0
+
+:Exit
+echo До свидания.

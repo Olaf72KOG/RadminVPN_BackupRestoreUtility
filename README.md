@@ -1,57 +1,59 @@
-# **RadminVPN Backup Utility**
+# **Утилита резервного копирования RadminVPN**
 
-## **Descripción**
+## **Описание**
 
-Esta herramienta permite generar copias de seguridad de las credenciales de **RadminVPN** almacenadas en el registro de Windows.
+Утилита создаёт резервные копии учётных данных **RadminVPN**, сохранённых в реестре Windows, и восстанавливает их из ранее созданной копии.
 
-## **Dependencias**
+## **Зависимости**
 
-- **PowerShell** (incluido en Windows).
-- **PsExec64.exe** ([Descargar aquí](https://download.sysinternals.com/files/PSTools.zip)).
+- **PowerShell** (входит в состав Windows).
+- **PsExec64.exe** ([скачать](https://download.sysinternals.com/files/PSTools.zip)).
 
-## **Instalación y Uso**
+## **Использование**
 
-### **Cómo usar la herramienta**
+Запустите файл `Run.cmd`.
 
-1. Ejecuta el archivo `Run.cmd`. Durante la ejecución, se pedirá confirmar si deseas ejecutar la herramienta con privilegios de administrador.
-   
-2. Si el archivo `PsExec64.exe` no se encuentra en el directorio `tools`, la herramienta te preguntará si deseas descargarlo e instalarlo automáticamente.
+В главном меню доступны действия:
 
-3. Una vez que se ejecute con privilegios de administrador, la herramienta realizará una copia de seguridad de las credenciales de **RadminVPN** y las guardará en el directorio `backups`.
+1. **Создать новую резервную копию.**
+2. **Восстановить существующую.**
+0. **Выйти.**
 
-> **Nota:** La herramienta solo podrá crear copias de seguridad si las credenciales de **RadminVPN** están presentes en el registro de Windows.
+Подтверждение выполняется цифрами:
 
-> **Importante:** La herramienta requiere privilegios de administrador para funcionar correctamente. Si no se ejecuta como administrador, la herramienta se detendrá y pedirá permisos para hacerlo.
+1. **Да**
+2. **Нет**
 
-### **Archivo de configuración `config.psd1`**
+При создании копии утилита временно получает права владельца ключа реестра, экспортирует ключ с помощью `reg.exe` и возвращает исходного владельца.
 
-La herramienta utiliza un archivo de configuración llamado `config.psd1` que contiene las variables necesarias para acceder a las credenciales de **RadminVPN**. Este archivo se encuentra en la raíz del proyecto y contiene las siguientes variables:
+При восстановлении можно выбрать один из файлов `*.reg` в папке `backups`. Резервная копия импортируется тем же способом через учётную запись `SYSTEM` с временным получением права владельца. Исходные права владельца автоматически возвращаются после операции.
 
-- `registryPath`: Ruta del registro de Windows donde se encuentran las credenciales de **RadminVPN**.
-- `backupPath`: Ruta del directorio donde se guardarán las copias de seguridad de las credenciales.
+> **Важно:** при ручном импорте файла реестра Windows может отказать в доступе. Не импортируйте резервную копию двойным щелчком — используйте пункт восстановления этой утилиты.
 
-Por defecto, las rutas son:
+> **Требуется:** права администратора и присутствие учётных данных RadminVPN в реестре для создания копии.
 
-- Registro: `HKLM\SOFTWARE\WOW6432Node\Famatech\RadminVPN\`
-- Directorio de copias de seguridad: `..\backups\`
+## **Файл конфигурации `config.psd1`**
 
-> **Nota:** La ruta del registro debe existir antes de ejecutar la herramienta. Si no se encuentra, la herramienta no podrá funcionar.
+Файл находится в корне проекта и содержит:
 
-### **Instalación de `PsExec64.exe`**
+- `registryPath`: путь к ключу реестра с данными RadminVPN.
+- `backupPath`: папка, в которой сохраняются резервные копии.
 
-Si el archivo `PsExec64.exe` no está presente en el directorio `tools`, la herramienta intentará descargarlo automáticamente desde el paquete **PsTools** de Sysinternals.
+По умолчанию используются:
 
-#### **Instalación Manual de `PsExec64.exe`**
+- Реестр: `HKLM\SOFTWARE\WOW6432Node\Famatech\RadminVPN\`
+- Папка резервных копий: `..\backups\`
 
-Si prefieres descargar e instalar **PsExec64.exe** manualmente, sigue estos pasos:
+## **Установка `PsExec64.exe`**
 
-1. Descarga el paquete **PsTools** desde el sitio oficial de **Sysinternals**:
-   - [sysinternals](https://learn.microsoft.com/en-us/sysinternals/downloads/psexec)
+Если `PsExec64.exe` отсутствует в папке `tools`, утилита предложит загрузить пакет **PsTools** Sysinternals.
 
-2. Extrae el contenido del archivo ZIP descargado.
+Для ручной установки:
 
-3. Copia el archivo `PsExec64.exe` al directorio `tools` de la herramienta.
+1. Скачайте пакет [PsTools](https://learn.microsoft.com/en-us/sysinternals/downloads/psexec).
+2. Распакуйте ZIP-архив.
+3. Скопируйте `PsExec64.exe` в папку `tools`.
 
-## **Licencia**
+## **Лицензия**
 
-Este proyecto está licenciado bajo la **Licencia Pública General de GNU v3**. Consulta el archivo `LICENSE` para más detalles.
+Проект распространяется по лицензии **GNU General Public License v3**. Текст лицензии находится в файле `LICENSE`.
